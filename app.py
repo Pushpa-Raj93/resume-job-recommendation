@@ -88,6 +88,9 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
                 seed_jobs()
             ensure_default_admin_from_env()
 
+    if not os.path.isdir(app.template_folder):
+        app.logger.error("Template folder not found at: %s", app.template_folder)
+
     # ------------------------------------------------------------------
     # Public & Health Routes
     # ------------------------------------------------------------------
@@ -685,7 +688,8 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
         return redirect(url_for("upload_resume"))
 
     @app.errorhandler(500)
-    def server_error(_error):
+    def server_error(error):
+        app.logger.exception("Unhandled 500 error: %s", error)
         return _render_error(500, "Server Error", "An unexpected error occurred. Please try again.")
 
     return app
