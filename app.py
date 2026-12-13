@@ -95,6 +95,10 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
     def health():
         return {"status": "ok"}, 200
 
+    @app.route("/favicon.ico")
+    def favicon():
+        return "", 204
+
     @app.route("/")
     def index():
         total_jobs = Job.query.filter_by(is_active=True).count()
@@ -661,13 +665,19 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
     # ------------------------------------------------------------------
     # Error Handlers
     # ------------------------------------------------------------------
+    def _render_error(code: int, title: str, message: str):
+        try:
+            return render_template("error.html", code=code, title=title, message=message), code
+        except Exception:
+            return f"<h1>{code} — {title}</h1><p>{message}</p>", code
+
     @app.errorhandler(403)
     def forbidden(_error):
-        return render_template("error.html", code=403, title="Access Denied", message="You do not have permission to view this page."), 403
+        return _render_error(403, "Access Denied", "You do not have permission to view this page.")
 
     @app.errorhandler(404)
     def not_found(_error):
-        return render_template("error.html", code=404, title="Page Not Found", message="The requested resource could not be found."), 404
+        return _render_error(404, "Page Not Found", "The requested resource could not be found.")
 
     @app.errorhandler(413)
     def file_too_large(_error):
@@ -676,7 +686,7 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
 
     @app.errorhandler(500)
     def server_error(_error):
-        return render_template("error.html", code=500, title="Server Error", message="An unexpected error occurred. Please try again."), 500
+        return _render_error(500, "Server Error", "An unexpected error occurred. Please try again.")
 
     return app
 

@@ -120,7 +120,7 @@ This project includes `Procfile`, `render.yaml`, `.gitignore`, Gunicorn, and Pos
    - **Root Directory**: leave blank if `app.py` is at the repo root, or set to `resume-job-recommendation` if the parent `RCJR` folder is the repo root.
    - **Runtime**: `Python 3`
    - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
+   - **Start Command**: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`
    - **Health Check Path**: `/health`
 3. **Add Environment Variables** in Render:
    - `PYTHON_VERSION` = `3.11.9`
