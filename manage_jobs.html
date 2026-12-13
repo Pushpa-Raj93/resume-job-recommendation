@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Manage Jobs — TalentMatch AI{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-1">Manage Job Opportunities</h2>
+        <p class="text-muted mb-0">Add, edit, activate, or delete job postings. Candidate match scores recalculate automatically.</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Admin Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Add / Edit Job Form -->
+    <div class="col-lg-5">
+        <div class="surface-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">
+                    {% if editing_job %}Edit Job #{{ editing_job.id }}{% else %}Add New Job{% endif %}
+                </h5>
+                {% if editing_job %}
+                    <a href="{{ url_for('manage_jobs') }}" class="btn btn-sm btn-outline-secondary">Cancel Edit</a>
+                {% endif %}
+            </div>
+
+            <form method="POST" action="{{ url_for('manage_jobs') }}" class="needs-validation" novalidate>
+                {{ form.hidden_tag() }}
+                {% if editing_job %}
+                    <input type="hidden" name="job_id" value="{{ editing_job.id }}">
+                {% endif %}
+
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="{{ form.title.id }}">Job Title</label>
+                    {{ form.title(class="form-control form-control-sm", required=true) }}
+                    {% for err in form.title.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold" for="{{ form.company.id }}">Company</label>
+                        {{ form.company(class="form-control form-control-sm", required=true) }}
+                        {% for err in form.company.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold" for="{{ form.location.id }}">Location</label>
+                        {{ form.location(class="form-control form-control-sm", required=true) }}
+                        {% for err in form.location.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold" for="{{ form.domain.id }}">Domain</label>
+                        {{ form.domain(class="form-select form-select-sm") }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold" for="{{ form.employment_type.id }}">Type</label>
+                        {{ form.employment_type(class="form-select form-select-sm") }}
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold" for="{{ form.experience_required.id }}">Experience</label>
+                        {{ form.experience_required(class="form-control form-control-sm", placeholder="e.g. 1-3 Years", required=true) }}
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold" for="{{ form.salary_range.id }}">Salary Range</label>
+                        {{ form.salary_range(class="form-control form-control-sm", placeholder="Optional") }}
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="{{ form.required_skills.id }}">Required Skills (comma-separated)</label>
+                    {{ form.required_skills(class="form-control form-control-sm", placeholder="Python, Flask, SQL, Docker", required=true) }}
+                    {% for err in form.required_skills.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="{{ form.description.id }}">Job Description</label>
+                    {{ form.description(class="form-control form-control-sm", rows=4, required=true) }}
+                    {% for err in form.description.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+
+                <div class="form-check mb-3">
+                    {{ form.is_active(class="form-check-input") }}
+                    <label class="form-check-label small" for="{{ form.is_active.id }}">Active Job Posting</label>
+                </div>
+
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-primary", value=("Update Job" if editing_job else "Create Job")) }}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Job Listings Table -->
+    <div class="col-lg-7">
+        <div class="surface-card p-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0">Job Database ({{ jobs|length }})</h5>
+                <form method="GET" action="{{ url_for('manage_jobs') }}" class="d-flex gap-2">
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Search jobs...">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Title & Company</th>
+                            <th>Domain</th>
+                            <th>Skills</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in jobs %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ job.title }}</div>
+                                <small class="text-muted">{{ job.company }} &bull; {{ job.location }}</small>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ job.domain }}</span></td>
+                            <td class="small">{{ job.required_skills_list[:3]|join(", ") }}{% if job.required_skills_list|length > 3 %}...{% endif %}</td>
+                            <td>
+                                {% if job.is_active %}
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{{ url_for('manage_jobs', edit_id=job.id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('delete_job', job_id=job.id) }}" onsubmit="return confirm('Delete this job posting?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No jobs found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

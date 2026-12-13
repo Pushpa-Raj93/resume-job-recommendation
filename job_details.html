@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% set show_sidebar = current_user.is_authenticated %}
+{% block title %}{{ job.title }} — Job Details{% endblock %}
+
+{% block dashboard_content %}
+    {% include "_job_details_body.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% include "_job_details_body.html" %}
+</div>
+{% endblock %}

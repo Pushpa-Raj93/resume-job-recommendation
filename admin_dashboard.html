@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Admin Dashboard — TalentMatch AI{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-1">Admin Dashboard</h2>
+        <p class="text-muted mb-0">Monitor registered candidates, uploaded resumes, active jobs, and AI matching outcomes.</p>
+    </div>
+    <a href="{{ url_for('manage_jobs') }}" class="btn btn-primary btn-sm px-3">
+        <i class="bi bi-plus-circle me-1"></i>Manage & Add Jobs
+    </a>
+</div>
+
+<!-- Admin KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="text-muted small">Registered Users</div>
+            <div class="fs-2 fw-bold mt-1">{{ total_users }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="text-muted small">Uploaded Resumes</div>
+            <div class="fs-2 fw-bold text-primary mt-1">{{ total_resumes }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="text-muted small">Jobs (Active / Total)</div>
+            <div class="fs-2 fw-bold text-success mt-1">{{ active_jobs }} / {{ total_jobs }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="text-muted small">Match Records (Avg)</div>
+            <div class="fs-2 fw-bold mt-1">{{ total_recommendations }} <small class="fs-6 text-muted">({{ avg_match }}%)</small></div>
+        </div>
+    </div>
+</div>
+
+<!-- Jobs by Domain Chart -->
+<div class="surface-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Job Distribution by Domain</h5>
+    <div style="height: 240px;">
+        <canvas id="domainChart"></canvas>
+    </div>
+</div>
+
+<!-- Tabs for Users, Resumes, and Match Results -->
+<ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-users" type="button">Users ({{ users|length }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-resumes" type="button">Resumes ({{ resumes|length }})</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-matches" type="button">Matching Results ({{ top_matches|length }})</button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- Users Tab -->
+    <div class="tab-pane fade show active" id="tab-users">
+        <div class="surface-card p-3">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Resumes</th>
+                            <th>Status</th>
+                            <th>Joined</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="fw-semibold">{{ u.full_name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td><span class="badge {% if u.is_admin %}bg-primary{% else %}bg-light text-dark border{% endif %}">{{ u.role }}</span></td>
+                            <td>{{ u.resumes|length }}</td>
+                            <td>
+                                {% if u.is_active %}
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                {% if u.id != current_user.id %}
+                                <form method="POST" action="{{ url_for('toggle_user_status', user_id=u.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        {{ "Deactivate" if u.is_active else "Activate" }}
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Current Admin</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumes Tab -->
+    <div class="tab-pane fade" id="tab-resumes">
+        <div class="surface-card p-3">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                            <th>Account Owner</th>
+                            <th>Detected Candidate</th>
+                            <th>Skills</th>
+                            <th>Completeness</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in resumes %}
+                        <tr>
+                            <td class="fw-semibold">{{ r.original_filename }}</td>
+                            <td>{{ r.user.email }}</td>
+                            <td>{{ r.candidate_name or "N/A" }}</td>
+                            <td>{{ r.skills_list|length }}</td>
+                            <td>{{ r.completeness_score }}%</td>
+                            <td class="d-flex gap-1">
+                                <a href="{{ url_for('resume_analysis', resume_id=r.id) }}" class="btn btn-sm btn-outline-primary">Analysis</a>
+                                <form method="POST" action="{{ url_for('delete_resume', resume_id=r.id) }}" onsubmit="return confirm('Delete this resume?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No resumes uploaded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Matching Results Tab -->
+    <div class="tab-pane fade" id="tab-matches">
+        <div class="surface-card p-3">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Resume</th>
+                            <th>Job Title</th>
+                            <th>Company</th>
+                            <th>Overall %</th>
+                            <th>TF-IDF %</th>
+                            <th>Skill %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in top_matches %}
+                        <tr>
+                            <td>{{ m.resume.user.full_name }}</td>
+                            <td class="small text-muted">{{ m.resume.original_filename }}</td>
+                            <td class="fw-semibold">{{ m.job.title }}</td>
+                            <td>{{ m.job.company }}</td>
+                            <td><span class="badge bg-primary">{{ m.similarity_score }}%</span></td>
+                            <td>{{ m.tfidf_score }}%</td>
+                            <td>{{ m.skill_match_score }}%</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">No matching records generated yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const ctx = document.getElementById("domainChart");
+    if (ctx) {
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: {{ domain_labels|tojson }},
+                datasets: [{
+                    label: "Jobs",
+                    data: {{ domain_values|tojson }},
+                    backgroundColor: "rgba(29, 78, 216, 0.85)",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Upload Resume — TalentMatch AI{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Upload Resume</h2>
+    <p class="text-muted mb-0">Upload a PDF or DOCX resume (max 5 MB) for automatic NLP parsing and AI job matching.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="surface-card p-4">
+            <h5 class="fw-bold mb-3">Upload New Resume</h5>
+            <form method="POST" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data" class="needs-validation" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div id="resumeDropzone" class="upload-dropzone mb-3">
+                    <i class="bi bi-cloud-arrow-up display-5 text-primary d-block mb-2"></i>
+                    <div class="fw-semibold">Drag & drop your resume here</div>
+                    <div class="small text-muted mb-2">or click to browse files (.pdf, .docx up to 5 MB)</div>
+                    <div id="selectedFileName" class="small text-muted">No file selected</div>
+                </div>
+
+                {{ form.resume_file(id="resumeFileInput", class="form-control d-none", accept=".pdf,.docx", required=true) }}
+                {% for err in form.resume_file.errors %}
+                    <div class="alert alert-danger py-2 small">{{ err }}</div>
+                {% endfor %}
+
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-primary btn-lg") }}
+                </div>
+            </form>
+
+            <hr class="my-4">
+            <div class="small text-muted">
+                <div class="fw-semibold text-dark mb-1">What happens after upload?</div>
+                <ul class="ps-3 mb-0">
+                    <li>Text is extracted cleanly from PDF or DOCX tables/paragraphs.</li>
+                    <li>Contact info, education, skills, projects, and experience are parsed.</li>
+                    <li>TF-IDF & Cosine Similarity immediately rank all active jobs.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Your Uploaded Resumes ({{ resumes|length }})</h5>
+            {% if resumes %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>Type / Size</th>
+                            <th>Skills</th>
+                            <th>Completeness</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in resumes %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ res.original_filename }}</div>
+                                <small class="text-muted">{{ res.uploaded_at.strftime('%Y-%m-%d %H:%M') }} UTC</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ res.file_type|upper }}</span>
+                                <small class="text-muted d-block">{{ res.file_size_kb }} KB</small>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ res.skills_list|length }} skills</span></td>
+                            <td>{{ res.completeness_score }}%</td>
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <a href="{{ url_for('resume_analysis', resume_id=res.id) }}" class="btn btn-sm btn-outline-primary" title="View Analysis">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('recommendations', resume_id=res.id) }}" class="btn btn-sm btn-outline-success" title="Job Matches">
+                                        <i class="bi bi-stars"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('delete_resume', resume_id=res.id) }}" onsubmit="return confirm('Delete this resume and its recommendations?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Resume">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                You haven't uploaded any resumes yet. Use the form on the left to get started.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

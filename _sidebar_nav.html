@@ -1,0 +1,31 @@
+<div class="mb-3 px-2">
+    <div class="small text-uppercase text-muted fw-semibold mb-2">Candidate Workspace</div>
+    <nav class="nav flex-column">
+        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a class="nav-link {% if request.endpoint == 'upload_resume' %}active{% endif %}" href="{{ url_for('upload_resume') }}">
+            <i class="bi bi-cloud-arrow-up"></i> Upload Resume
+        </a>
+        <a class="nav-link {% if request.endpoint == 'resume_analysis' %}active{% endif %}" href="{{ url_for('resume_analysis') }}">
+            <i class="bi bi-file-earmark-text"></i> Resume Analysis
+        </a>
+        <a class="nav-link {% if request.endpoint == 'recommendations' %}active{% endif %}" href="{{ url_for('recommendations') }}">
+            <i class="bi bi-stars"></i> Job Recommendations
+        </a>
+    </nav>
+</div>
+
+{% if current_user.is_admin %}
+<div class="mt-4 px-2 pt-3 border-top">
+    <div class="small text-uppercase text-muted fw-semibold mb-2">Admin Controls</div>
+    <nav class="nav flex-column">
+        <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+            <i class="bi bi-shield-check"></i> Admin Dashboard
+        </a>
+        <a class="nav-link {% if request.endpoint == 'manage_jobs' %}active{% endif %}" href="{{ url_for('manage_jobs') }}">
+            <i class="bi bi-briefcase"></i> Manage Jobs
+        </a>
+    </nav>
+</div>
+{% endif %}
