@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Resume Analysis Report — TalentMatch AI{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-1">AI Resume Analysis Report</h2>
+        <p class="text-muted mb-0">
+            File: <strong>{{ resume.original_filename }}</strong> ({{ resume.file_type|upper }}, {{ resume.file_size_kb }} KB, {{ resume.word_count }} words)
+        </p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        {% if resumes|length > 1 %}
+        <select class="form-select form-select-sm" onchange="if(this.value) window.location.href=this.value;">
+            {% for r in resumes %}
+            <option value="{{ url_for('resume_analysis', resume_id=r.id) }}" {% if r.id == resume.id %}selected{% endif %}>
+                {{ r.original_filename }}
+            </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <a href="{{ url_for('recommendations', resume_id=resume.id) }}" class="btn btn-primary btn-sm px-3">
+            <i class="bi bi-stars me-1"></i>View Job Matches
+        </a>
+    </div>
+</div>
+
+<!-- Profile & Completeness -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-badge text-primary me-2"></i>Extracted Candidate Profile</h5>
+            <ul class="list-group list-group-flush mb-3">
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Candidate Name</span>
+                    <span class="fw-semibold">{{ resume.candidate_name or "Not Detected" }}</span>
+                </li>
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Email Address</span>
+                    <span class="fw-semibold">{{ resume.candidate_email or "Not Detected" }}</span>
+                </li>
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Phone Number</span>
+                    <span class="fw-semibold">{{ resume.candidate_phone or "Not Detected" }}</span>
+                </li>
+            </ul>
+
+            <div class="mb-2 d-flex justify-content-between small fw-semibold">
+                <span>Resume Completeness Score</span>
+                <span>{{ resume.completeness_score }}%</span>
+            </div>
+            <div class="progress match-progress mb-3">
+                <div class="progress-bar {% if resume.completeness_score >= 75 %}bg-success{% elif resume.completeness_score >= 50 %}bg-primary{% else %}bg-warning{% endif %}"
+                     style="width: {{ resume.completeness_score }}%"></div>
+            </div>
+
+            {% if resume.missing_sections_list %}
+            <div class="alert alert-warning mb-0 small">
+                <strong><i class="bi bi-exclamation-triangle me-1"></i>Missing / Undetected Information:</strong>
+                <ul class="mb-0 mt-1 ps-3">
+                    {% for item in resume.missing_sections_list %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% else %}
+            <div class="alert alert-success mb-0 small">
+                <i class="bi bi-check-circle-fill me-1"></i>All key resume sections and contact details were detected!
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-1"><i class="bi bi-bar-chart text-primary me-2"></i>TF-IDF Top Keywords</h5>
+            <p class="text-muted small mb-3">Highest weighted terms extracted after tokenization, normalization, and stopword removal.</p>
+            <div style="height: 240px;">
+                <canvas id="tfidfKeywordsChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Extracted Skills -->
+<div class="surface-card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-cpu text-primary me-2"></i>Identified Technical & Domain Skills ({{ resume.skills_list|length }})</h5>
+    <div>
+        {% for skill in resume.skills_list %}
+            <span class="skill-badge skill-badge-neutral">{{ skill }}</span>
+        {% else %}
+            <p class="text-muted mb-0">No recognized technical skills were found in the document.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Parsed Sections Grid -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-mortarboard text-primary me-2"></i>Education</h5>
+            {% if resume.education_list %}
+                <ul class="small mb-0 ps-3">
+                    {% for edu in resume.education_list %}
+                    <li class="mb-2">{{ edu }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No education section detected.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-briefcase text-primary me-2"></i>Work Experience</h5>
+            {% if resume.experience_list %}
+                <ul class="small mb-0 ps-3">
+                    {% for exp in resume.experience_list %}
+                    <li class="mb-2">{{ exp }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No work experience lines detected.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-kanban text-primary me-2"></i>Projects</h5>
+            {% if resume.projects_list %}
+                <ul class="small mb-0 ps-3">
+                    {% for proj in resume.projects_list %}
+                    <li class="mb-2">{{ proj }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No projects section detected.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-award text-primary me-2"></i>Certifications</h5>
+            {% if resume.certifications_list %}
+                <ul class="small mb-0 ps-3">
+                    {% for cert in resume.certifications_list %}
+                    <li class="mb-2">{{ cert }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No certifications detected.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Extracted Raw Text Preview -->
+<div class="surface-card p-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0"><i class="bi bi-code-square text-primary me-2"></i>Extracted Resume Text</h5>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#rawTextCollapse">
+            Toggle Full Text
+        </button>
+    </div>
+    <div class="collapse mt-3" id="rawTextCollapse">
+        <pre class="bg-light p-3 rounded-3 border small mb-0" style="max-height: 360px; overflow-y: auto; white-space: pre-wrap;">{{ resume.raw_text }}</pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const ctx = document.getElementById("tfidfKeywordsChart");
+    if (ctx) {
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: {{ keyword_labels|tojson }},
+                datasets: [{
+                    label: "TF-IDF Weight (x100)",
+                    data: {{ keyword_scores|tojson }},
+                    backgroundColor: "rgba(29, 78, 216, 0.8)",
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

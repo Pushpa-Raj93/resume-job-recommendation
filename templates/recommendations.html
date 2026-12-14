@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Job Recommendations — TalentMatch AI{% endblock %}
+
+{% block dashboard_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
+    <div>
+        <h2 class="fw-bold mb-1">AI Job Recommendations</h2>
+        <p class="text-muted mb-0">Ranked matches for <strong>{{ resume.original_filename }}</strong> ({{ resume.skills_list|length }} skills detected)</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        {% if resumes|length > 1 %}
+        <select class="form-select form-select-sm" style="width: auto;" onchange="if(this.value) window.location.href=this.value;">
+            {% for r in resumes %}
+            <option value="{{ url_for('recommendations', resume_id=r.id) }}" {% if r.id == resume.id %}selected{% endif %}>
+                {{ r.original_filename }}
+            </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <form method="POST" action="{{ url_for('refresh_recommendations', resume_id=resume.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-arrow-clockwise me-1"></i>Recalculate Matches
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Ethical AI Transparency Notice -->
+<div class="alert alert-info small d-flex align-items-start gap-2 mb-4">
+    <i class="bi bi-info-circle-fill fs-5 mt-1"></i>
+    <div>
+        <strong>How scores work:</strong> Matching percentages combine <strong>TF-IDF Cosine Similarity (50%)</strong> and
+        <strong>Required Skill Overlap (50%)</strong>. Scores indicate <em>text and keyword similarity</em>—not guaranteed job suitability.
+        Personal identifiers and protected attributes are never used as ranking factors.
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="surface-card p-3 mb-4">
+    <form method="GET" action="{{ url_for('recommendations', resume_id=resume.id) }}" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Search</label>
+            <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Title, company, skill, location...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Domain</label>
+            <select name="domain" class="form-select form-select-sm">
+                <option value="">All Domains</option>
+                {% for d in domains %}
+                <option value="{{ d }}" {% if d == selected_domain %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Type</label>
+            <select name="employment_type" class="form-select form-select-sm">
+                <option value="">All Types</option>
+                {% for t in employment_types %}
+                <option value="{{ t }}" {% if t == selected_type %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Min Score %</label>
+            <select name="min_score" class="form-select form-select-sm">
+                <option value="0" {% if min_score == 0 %}selected{% endif %}>Any Score</option>
+                <option value="25" {% if min_score == 25 %}selected{% endif %}>25%+</option>
+                <option value="40" {% if min_score == 40 %}selected{% endif %}>40%+</option>
+                <option value="60" {% if min_score == 60 %}selected{% endif %}>60%+</option>
+            </select>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        </div>
+    </form>
+</div>
+
+<!-- Ranked Job List -->
+{% if recommendations %}
+<div class="row g-3">
+    {% for rec in recommendations %}
+    <div class="col-12">
+        <div class="surface-card p-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-7">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge bg-primary-subtle text-primary">{{ rec.job.domain }}</span>
+                        <span class="badge bg-light text-dark border">{{ rec.job.employment_type }}</span>
+                        <span class="badge bg-light text-dark border"><i class="bi bi-clock me-1"></i>{{ rec.job.experience_required }}</span>
+                    </div>
+                    <h4 class="fw-bold mb-1">
+                        <a href="{{ url_for('job_details', job_id=rec.job.id, resume_id=resume.id) }}" class="text-decoration-none text-dark">
+                            {{ rec.job.title }}
+                        </a>
+                    </h4>
+                    <div class="text-muted small mb-2">
+                        <i class="bi bi-building me-1"></i>{{ rec.job.company }} &bull;
+                        <i class="bi bi-geo-alt me-1"></i>{{ rec.job.location }}
+                        {% if rec.job.salary_range %} &bull; <i class="bi bi-cash me-1"></i>{{ rec.job.salary_range }}{% endif %}
+                    </div>
+                    <p class="text-muted small mb-3">{{ rec.job.description[:190] }}...</p>
+
+                    <div class="small mb-1">
+                        <strong class="text-success">Matching Skills:</strong>
+                        {% for s in rec.matching_skills_list %}
+                            <span class="skill-badge skill-badge-match">{{ s }}</span>
+                        {% else %}
+                            <span class="text-muted">None</span>
+                        {% endfor %}
+                    </div>
+                    <div class="small">
+                        <strong class="text-warning-emphasis">Missing Skills:</strong>
+                        {% for s in rec.missing_skills_list %}
+                            <span class="skill-badge skill-badge-missing">{{ s }}</span>
+                        {% else %}
+                            <span class="text-success">All required skills matched!</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="col-lg-5 border-lg-start ps-lg-4">
+                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                        <span class="fw-semibold">Overall Match Score</span>
+                        <span class="fs-3 fw-bold {% if rec.similarity_score >= 60 %}text-success{% elif rec.similarity_score >= 35 %}text-primary{% else %}text-warning-emphasis{% endif %}">
+                            {{ rec.similarity_score }}%
+                        </span>
+                    </div>
+                    <div class="progress match-progress mb-3">
+                        <div class="progress-bar {% if rec.similarity_score >= 60 %}bg-success{% elif rec.similarity_score >= 35 %}bg-primary{% else %}bg-warning{% endif %}"
+                             style="width: {{ rec.similarity_score }}%"></div>
+                    </div>
+
+                    <div class="row g-2 small text-muted mb-3">
+                        <div class="col-6">
+                            <div class="p-2 rounded bg-light border text-center">
+                                <div class="fw-bold text-dark">{{ rec.tfidf_score }}%</div>
+                                <div>TF-IDF Similarity</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 rounded bg-light border text-center">
+                                <div class="fw-bold text-dark">{{ rec.skill_match_score }}%</div>
+                                <div>Skill Overlap</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="{{ url_for('job_details', job_id=rec.job.id, resume_id=resume.id) }}" class="btn btn-primary w-100">
+                        View Full Job Details <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="surface-card p-5 text-center text-muted">
+    <i class="bi bi-search fs-1 d-block mb-2"></i>
+    No job recommendations matched your selected filters. Try clearing filters or lowering the minimum score.
+</div>
+{% endif %}
+{% endblock %}
