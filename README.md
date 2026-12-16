@@ -41,6 +41,13 @@ resume-job-recommendation/
 
 ---
 
+## One-Click Launch (Windows)
+
+Double-click **[Start_TalentMatch_AI.bat](Start_TalentMatch_AI.bat)** inside `resume-job-recommendation/`.
+It automatically sets up the virtual environment (if needed), starts Flask on `http://127.0.0.1:5000`, and opens your browser as soon as the server is ready.
+
+---
+
 ## Setup & Installation
 
 ### 1. Navigate to the project directory

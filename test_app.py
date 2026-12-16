@@ -12,6 +12,7 @@ from config import Config
 from create_sample_data import create_admin_interactive, seed_jobs
 from database import db
 from models import Job, Recommendation, Resume, User
+from resume_advisor import analyze_skill_gap, evaluate_resume_score, generate_resume_improvements
 
 
 class TestConfig(Config):
@@ -160,6 +161,15 @@ class ResumeJobPlatformTests(unittest.TestCase):
         dash_resp = self.client.get("/dashboard")
         self.assertEqual(dash_resp.status_code, 200)
         self.assertIn(b"Candidate Dashboard", dash_resp.data)
+        self.assertIn(b"Explainable Resume Score Breakdown", dash_resp.data)
+        self.assertIn(b"Skill Gap Analysis", dash_resp.data)
+        self.assertIn(b"Resume Improvement Suggestions", dash_resp.data)
+
+        skill_gap_resp = self.client.get(f"/skill-gap?job_id={top_job_id}")
+        self.assertEqual(skill_gap_resp.status_code, 200)
+        self.assertIn(b"Available Skills", skill_gap_resp.data)
+        self.assertIn(b"Missing Skills", skill_gap_resp.data)
+        self.assertIn(b"Recommended Skills to Learn", skill_gap_resp.data)
 
         recs_resp = self.client.get("/recommendations")
         self.assertEqual(recs_resp.status_code, 200)
@@ -186,6 +196,27 @@ class ResumeJobPlatformTests(unittest.TestCase):
             self.assertIn("Power BI", resume.skills_list)
             self.assertIn("Work Experience", resume.missing_sections_list)
             self.assertIn("Certifications", resume.missing_sections_list)
+
+            active_jobs = Job.query.filter_by(is_active=True).all()
+            score_report = evaluate_resume_score(resume, active_jobs)
+            self.assertEqual(len(score_report["breakdown"]), 5)
+            breakdown_sum = round(sum(item["score"] for item in score_report["breakdown"]), 1)
+            self.assertAlmostEqual(score_report["total_score"], breakdown_sum, places=1)
+
+            improvements = generate_resume_improvements(resume, score_report, active_jobs)
+            tip_categories = [t["category"] for t in improvements["tips"]]
+            self.assertIn("Professional Summary", tip_categories)
+            self.assertIn("Work Experience", tip_categories)
+
+            # Verify Skill Gap calculations against a Java job (candidate has 0 Java skills) and Data Analyst job
+            data_job = Job.query.filter_by(title="Data Analyst").first()
+            gap = analyze_skill_gap(resume, data_job, active_jobs)
+            self.assertGreater(gap["coverage_percentage"], 50.0)
+            self.assertIn("Power BI", gap["available_skills"])
+            self.assertEqual(
+                len(gap["available_skills"]) + len(gap["missing_skills"]),
+                len(data_job.required_skills_list),
+            )
 
     def test_invalid_file_extension_rejected(self):
         self._register_and_login()

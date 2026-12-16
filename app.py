@@ -34,6 +34,12 @@ from recommender import (
     get_filtered_recommendations,
     refresh_all_resume_recommendations,
 )
+from resume_advisor import (
+    analyze_skill_gap,
+    evaluate_resume_score,
+    extract_soft_skills,
+    generate_resume_improvements,
+)
 from resume_parser import parse_and_analyze_resume
 
 
@@ -203,7 +209,8 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
             .order_by(Resume.uploaded_at.desc())
             .all()
         )
-        total_jobs = Job.query.filter_by(is_active=True).count()
+        active_jobs = Job.query.filter_by(is_active=True).order_by(Job.title).all()
+        total_jobs = len(active_jobs)
 
         selected_resume = None
         resume_id_param = request.args.get("resume_id", type=int)
@@ -218,6 +225,11 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
         chart_labels = []
         chart_scores = []
         chart_skill_scores = []
+        score_report = None
+        improvements = None
+        skill_gap = None
+        selected_job = None
+        soft_skills = []
 
         if selected_resume:
             recommendations = (
@@ -240,6 +252,20 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
                 chart_scores = [rec.similarity_score for rec in top_for_chart]
                 chart_skill_scores = [rec.skill_match_score for rec in top_for_chart]
 
+            score_report = evaluate_resume_score(selected_resume, active_jobs)
+            improvements = generate_resume_improvements(selected_resume, score_report, active_jobs)
+            soft_skills = extract_soft_skills(selected_resume.raw_text)
+
+            job_id_param = request.args.get("job_id", type=int)
+            if job_id_param:
+                selected_job = next((j for j in active_jobs if j.id == job_id_param), None)
+            if selected_job is None and recommendations:
+                selected_job = recommendations[0].job
+            if selected_job is None and active_jobs:
+                selected_job = active_jobs[0]
+
+            skill_gap = analyze_skill_gap(selected_resume, selected_job, active_jobs)
+
         # Build recent activity feed from user's resumes & matches
         recent_activity = []
         for res in user_resumes[:5]:
@@ -261,6 +287,8 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
             selected_resume=selected_resume,
             total_resumes=len(user_resumes),
             total_jobs=total_jobs,
+            active_jobs=active_jobs,
+            selected_job=selected_job,
             recommendations=recommendations[:5],
             total_recommendations=len(recommendations),
             top_score=top_score,
@@ -269,6 +297,10 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
             chart_labels=chart_labels,
             chart_scores=chart_scores,
             chart_skill_scores=chart_skill_scores,
+            score_report=score_report,
+            improvements=improvements,
+            skill_gap=skill_gap,
+            soft_skills=soft_skills,
         )
 
     @app.route("/upload-resume", methods=["GET", "POST"])
@@ -393,12 +425,67 @@ def create_app(config_class=Config, auto_seed: bool = True) -> Flask:
         keyword_labels = [kw["term"] for kw in top_keywords[:10]]
         keyword_scores = [round(kw["score"] * 100, 1) for kw in top_keywords[:10]]
 
+        active_jobs = Job.query.filter_by(is_active=True).order_by(Job.title).all()
+        score_report = evaluate_resume_score(resume, active_jobs)
+        improvements = generate_resume_improvements(resume, score_report, active_jobs)
+        soft_skills = extract_soft_skills(resume.raw_text)
+
         return render_template(
             "resume_analysis.html",
             resume=resume,
             resumes=user_resumes,
             keyword_labels=keyword_labels,
             keyword_scores=keyword_scores,
+            score_report=score_report,
+            improvements=improvements,
+            soft_skills=soft_skills,
+        )
+
+    @app.route("/skill-gap")
+    @app.route("/skill-gap/<int:resume_id>")
+    @login_required
+    def skill_gap(resume_id: int | None = None):
+        user_resumes = (
+            Resume.query.filter_by(user_id=current_user.id)
+            .order_by(Resume.uploaded_at.desc())
+            .all()
+        )
+
+        if resume_id is not None:
+            resume = db.session.get(Resume, resume_id)
+            if resume is None:
+                abort(404)
+            if resume.user_id != current_user.id and not current_user.is_admin:
+                abort(403)
+        else:
+            if not user_resumes:
+                flash("Upload a resume first to run Skill Gap Analysis.", "info")
+                return redirect(url_for("upload_resume"))
+            resume = user_resumes[0]
+
+        active_jobs = Job.query.filter_by(is_active=True).order_by(Job.title).all()
+        selected_job = None
+        job_id_param = request.args.get("job_id", type=int)
+        if job_id_param:
+            selected_job = next((j for j in active_jobs if j.id == job_id_param), None)
+        if selected_job is None:
+            top_rec = (
+                Recommendation.query.filter_by(resume_id=resume.id)
+                .join(Job)
+                .filter(Job.is_active.is_(True))
+                .order_by(Recommendation.similarity_score.desc())
+                .first()
+            )
+            selected_job = top_rec.job if top_rec else (active_jobs[0] if active_jobs else None)
+
+        gap_report = analyze_skill_gap(resume, selected_job, active_jobs)
+        return render_template(
+            "skill_gap.html",
+            resume=resume,
+            resumes=user_resumes,
+            active_jobs=active_jobs,
+            selected_job=selected_job,
+            gap_report=gap_report,
         )
 
     @app.route("/recommendations")
