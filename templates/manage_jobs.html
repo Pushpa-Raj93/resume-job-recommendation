@@ -3,12 +3,12 @@
 {% block title %}Manage Jobs — TalentMatch AI{% endblock %}
 
 {% block dashboard_content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+<div class="page-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
     <div>
         <h2 class="fw-bold mb-1">Manage Job Opportunities</h2>
         <p class="text-muted mb-0">Add, edit, activate, or delete job postings. Candidate match scores recalculate automatically.</p>
     </div>
-    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
         <i class="bi bi-arrow-left me-1"></i>Admin Dashboard
     </a>
 </div>
@@ -22,7 +22,7 @@
                     {% if editing_job %}Edit Job #{{ editing_job.id }}{% else %}Add New Job{% endif %}
                 </h5>
                 {% if editing_job %}
-                    <a href="{{ url_for('manage_jobs') }}" class="btn btn-sm btn-outline-secondary">Cancel Edit</a>
+                    <a href="{{ url_for('manage_jobs') }}" class="btn btn-sm btn-outline-secondary rounded-pill">Cancel Edit</a>
                 {% endif %}
             </div>
 
@@ -34,19 +34,19 @@
 
                 <div class="mb-2">
                     <label class="form-label small fw-semibold" for="{{ form.title.id }}">Job Title</label>
-                    {{ form.title(class="form-control form-control-sm", required=true) }}
+                    {{ form.title(class="form-control form-control-sm rounded-3", required=true) }}
                     {% for err in form.title.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                 </div>
 
                 <div class="row g-2 mb-2">
                     <div class="col-6">
                         <label class="form-label small fw-semibold" for="{{ form.company.id }}">Company</label>
-                        {{ form.company(class="form-control form-control-sm", required=true) }}
+                        {{ form.company(class="form-control form-control-sm rounded-3", required=true) }}
                         {% for err in form.company.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
                     <div class="col-6">
                         <label class="form-label small fw-semibold" for="{{ form.location.id }}">Location</label>
-                        {{ form.location(class="form-control form-control-sm", required=true) }}
+                        {{ form.location(class="form-control form-control-sm rounded-3", required=true) }}
                         {% for err in form.location.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                     </div>
                 </div>
@@ -54,34 +54,34 @@
                 <div class="row g-2 mb-2">
                     <div class="col-6">
                         <label class="form-label small fw-semibold" for="{{ form.domain.id }}">Domain</label>
-                        {{ form.domain(class="form-select form-select-sm") }}
+                        {{ form.domain(class="form-select form-select-sm rounded-3") }}
                     </div>
                     <div class="col-6">
                         <label class="form-label small fw-semibold" for="{{ form.employment_type.id }}">Type</label>
-                        {{ form.employment_type(class="form-select form-select-sm") }}
+                        {{ form.employment_type(class="form-select form-select-sm rounded-3") }}
                     </div>
                 </div>
 
                 <div class="row g-2 mb-2">
                     <div class="col-6">
                         <label class="form-label small fw-semibold" for="{{ form.experience_required.id }}">Experience</label>
-                        {{ form.experience_required(class="form-control form-control-sm", placeholder="e.g. 1-3 Years", required=true) }}
+                        {{ form.experience_required(class="form-control form-control-sm rounded-3", placeholder="e.g. 1-3 Years", required=true) }}
                     </div>
                     <div class="col-6">
                         <label class="form-label small fw-semibold" for="{{ form.salary_range.id }}">Salary Range</label>
-                        {{ form.salary_range(class="form-control form-control-sm", placeholder="Optional") }}
+                        {{ form.salary_range(class="form-control form-control-sm rounded-3", placeholder="Optional") }}
                     </div>
                 </div>
 
                 <div class="mb-2">
                     <label class="form-label small fw-semibold" for="{{ form.required_skills.id }}">Required Skills (comma-separated)</label>
-                    {{ form.required_skills(class="form-control form-control-sm", placeholder="Python, Flask, SQL, Docker", required=true) }}
+                    {{ form.required_skills(class="form-control form-control-sm rounded-3", placeholder="Python, Flask, SQL, Docker", required=true) }}
                     {% for err in form.required_skills.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label small fw-semibold" for="{{ form.description.id }}">Job Description</label>
-                    {{ form.description(class="form-control form-control-sm", rows=4, required=true) }}
+                    {{ form.description(class="form-control form-control-sm rounded-3", rows=4, required=true) }}
                     {% for err in form.description.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
                 </div>
 
@@ -91,7 +91,7 @@
                 </div>
 
                 <div class="d-grid">
-                    {{ form.submit(class="btn btn-primary", value=("Update Job" if editing_job else "Create Job")) }}
+                    {{ form.submit(class="btn btn-gradient-primary rounded-pill", value=("Update Job" if editing_job else "Create Job")) }}
                 </div>
             </form>
         </div>
@@ -103,8 +103,8 @@
             <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
                 <h5 class="fw-bold mb-0">Job Database ({{ jobs|length }})</h5>
                 <form method="GET" action="{{ url_for('manage_jobs') }}" class="d-flex gap-2">
-                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Search jobs...">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm rounded-pill px-3" placeholder="Search jobs...">
+                    <button type="submit" class="btn btn-sm btn-gradient-cyan rounded-pill px-3">Search</button>
                 </form>
             </div>
 
@@ -112,7 +112,7 @@
                 <table class="table align-middle mb-0">
                     <thead>
                         <tr>
-                            <th>Title & Company</th>
+                            <th>Title &amp; Company</th>
                             <th>Domain</th>
                             <th>Skills</th>
                             <th>Status</th>
@@ -126,23 +126,23 @@
                                 <div class="fw-semibold">{{ job.title }}</div>
                                 <small class="text-muted">{{ job.company }} &bull; {{ job.location }}</small>
                             </td>
-                            <td><span class="badge bg-light text-dark border">{{ job.domain }}</span></td>
+                            <td><span class="badge rounded-pill bg-primary-subtle text-primary">{{ job.domain }}</span></td>
                             <td class="small">{{ job.required_skills_list[:3]|join(", ") }}{% if job.required_skills_list|length > 3 %}...{% endif %}</td>
                             <td>
                                 {% if job.is_active %}
-                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                    <span class="badge rounded-pill bg-success-subtle text-success">Active</span>
                                 {% else %}
-                                    <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary">Inactive</span>
                                 {% endif %}
                             </td>
                             <td>
                                 <div class="d-flex gap-1">
-                                    <a href="{{ url_for('manage_jobs', edit_id=job.id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <a href="{{ url_for('manage_jobs', edit_id=job.id) }}" class="btn btn-sm btn-outline-primary rounded-pill" title="Edit">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <form method="POST" action="{{ url_for('delete_job', job_id=job.id) }}" onsubmit="return confirm('Delete this job posting?');">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill" title="Delete">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>

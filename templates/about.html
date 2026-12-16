@@ -6,40 +6,43 @@
     <div class="row justify-content-center">
         <div class="col-lg-10">
             <div class="surface-card p-4 p-md-5 mb-4">
-                <span class="badge bg-primary-subtle text-primary mb-2">Methodology & Architecture</span>
-                <h1 class="fw-bold mb-3">About TalentMatch AI</h1>
+                <span class="badge rounded-pill px-3 py-2 text-white mb-3" style="background: var(--grad-primary);">Methodology &amp; Architecture</span>
+                <h1 class="fw-bold mb-3">About TalentMatch <span class="brand-gradient-text">AI</span></h1>
                 <p class="text-muted lead">
                     TalentMatch AI is a full-stack NLP and Machine Learning recruitment platform built with Python, Flask,
-                    Scikit-learn, Pandas, NumPy, and SQLite. It automates resume screening and provides transparent,
-                    skill-aware job recommendations across {{ total_jobs }} active opportunities.
+                    Scikit-learn, Pandas, NumPy, and SQLAlchemy. It automates resume screening, scores resume readiness,
+                    surfaces skill gaps, and provides transparent job recommendations across {{ total_jobs }} active opportunities.
                 </p>
 
                 <hr class="my-4">
 
-                <h4 class="fw-bold mb-3">AI & NLP Pipeline</h4>
+                <h4 class="fw-bold mb-3">AI &amp; NLP Pipeline</h4>
                 <div class="row g-4">
                     <div class="col-md-6">
-                        <div class="p-3 rounded-3 bg-light border h-100">
-                            <h6 class="fw-bold text-primary"><i class="bi bi-file-text me-2"></i>1. Document Extraction</h6>
+                        <div class="p-4 rounded-4 bg-white border h-100 shadow-sm">
+                            <div class="stat-icon text-white mb-3" style="background: var(--grad-purple-indigo);"><i class="bi bi-file-text"></i></div>
+                            <h6 class="fw-bold">1. Document Extraction</h6>
                             <p class="small text-muted mb-0">
                                 Uses <code>pdfplumber</code> (with <code>PyPDF2</code> fallback) for PDF files and <code>python-docx</code>
                                 for DOCX paragraphs and tables. Regex and section-header heuristics extract contact details,
-                                education, experience, projects, and certifications.
+                                education, experience, projects, certifications, technical skills, and soft skills.
                             </p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="p-3 rounded-3 bg-light border h-100">
-                            <h6 class="fw-bold text-primary"><i class="bi bi-funnel me-2"></i>2. Text Preprocessing</h6>
+                        <div class="p-4 rounded-4 bg-white border h-100 shadow-sm">
+                            <div class="stat-icon text-white mb-3" style="background: var(--grad-blue-cyan);"><i class="bi bi-funnel"></i></div>
+                            <h6 class="fw-bold">2. Text Preprocessing</h6>
                             <p class="small text-muted mb-0">
                                 Lowercases text, preserves technical terms (such as C++, C#, .NET, Node.js), strips URLs/emails,
-                                filters English stopwords, and normalizes tokens into clean representations.
+                                filters English stopwords, and normalizes tokens into clean vectors.
                             </p>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="p-3 rounded-3 bg-light border h-100">
-                            <h6 class="fw-bold text-primary"><i class="bi bi-grid-3x3-gap me-2"></i>3. TF-IDF Vectorization</h6>
+                        <div class="p-4 rounded-4 bg-white border h-100 shadow-sm">
+                            <div class="stat-icon text-white mb-3" style="background: var(--grad-pink-violet);"><i class="bi bi-grid-3x3-gap"></i></div>
+                            <h6 class="fw-bold">3. TF-IDF Vectorization</h6>
                             <p class="small text-muted mb-0">
                                 Scikit-learn's <code>TfidfVectorizer</code> transforms both the candidate resume and job descriptions
                                 into weighted unigram and bigram term vectors, highlighting distinctive skills and keywords.
@@ -47,18 +50,19 @@
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="p-3 rounded-3 bg-light border h-100">
-                            <h6 class="fw-bold text-primary"><i class="bi bi-percent me-2"></i>4. Cosine Similarity & Skill Overlap</h6>
+                        <div class="p-4 rounded-4 bg-white border h-100 shadow-sm">
+                            <div class="stat-icon text-white mb-3" style="background: var(--grad-emerald-cyan);"><i class="bi bi-percent"></i></div>
+                            <h6 class="fw-bold">4. Cosine Similarity &amp; Skill Overlap</h6>
                             <p class="small text-muted mb-0">
-                                Computes Cosine Similarity between the resume vector and each job vector, then combines it
+                                Computes Cosine Similarity between the resume vector and each job vector, then blends it
                                 equally (50% / 50%) with canonical required-skill overlap to rank jobs and surface missing skills.
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div class="alert alert-info mt-4 mb-0">
-                    <h6 class="fw-bold mb-1"><i class="bi bi-shield-check me-2"></i>Responsible AI & Fairness Notice</h6>
+                <div class="alert alert-info border-0 rounded-4 shadow-sm mt-4 mb-0">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-shield-check me-2"></i>Responsible AI &amp; Fairness Notice</h6>
                     <p class="small mb-0">
                         Calculated matching percentages reflect <strong>text and keyword similarity</strong> between resume content and
                         job descriptions—not guaranteed job suitability or hiring eligibility. Protected personal attributes

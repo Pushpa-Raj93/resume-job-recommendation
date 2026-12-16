@@ -3,16 +3,16 @@
 {% block title %}Resume Analysis Report — TalentMatch AI{% endblock %}
 
 {% block dashboard_content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+<div class="page-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
     <div>
         <h2 class="fw-bold mb-1">AI Resume Analysis Report</h2>
         <p class="text-muted mb-0">
             File: <strong>{{ resume.original_filename }}</strong> ({{ resume.file_type|upper }}, {{ resume.file_size_kb }} KB, {{ resume.word_count }} words)
         </p>
     </div>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center flex-wrap">
         {% if resumes|length > 1 %}
-        <select class="form-select form-select-sm" onchange="if(this.value) window.location.href=this.value;">
+        <select class="form-select form-select-sm rounded-pill px-3" style="width: auto;" onchange="if(this.value) window.location.href=this.value;">
             {% for r in resumes %}
             <option value="{{ url_for('resume_analysis', resume_id=r.id) }}" {% if r.id == resume.id %}selected{% endif %}>
                 {{ r.original_filename }}
@@ -20,27 +20,35 @@
             {% endfor %}
         </select>
         {% endif %}
-        <a href="{{ url_for('recommendations', resume_id=resume.id) }}" class="btn btn-primary btn-sm px-3">
+        <a href="{{ url_for('skill_gap', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-diagram-3 me-1"></i>Skill Gap
+        </a>
+        <a href="{{ url_for('recommendations', resume_id=resume.id) }}" class="btn btn-gradient-primary btn-sm rounded-pill px-3">
             <i class="bi bi-stars me-1"></i>View Job Matches
         </a>
     </div>
 </div>
 
-<!-- Profile & Completeness -->
+<!-- Profile, Circular Score & TF-IDF Keywords -->
 <div class="row g-4 mb-4">
     <div class="col-lg-5">
         <div class="surface-card p-4 h-100">
-            <h5 class="fw-bold mb-3"><i class="bi bi-person-badge text-primary me-2"></i>Extracted Candidate Profile</h5>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-person-badge text-primary me-2"></i>Extracted Candidate Profile</h5>
+                {% if score_report %}
+                <span class="badge rounded-pill bg-{{ score_report.grade_color }} px-3 py-2">{{ score_report.total_score }} / 100</span>
+                {% endif %}
+            </div>
             <ul class="list-group list-group-flush mb-3">
-                <li class="list-group-item px-0 d-flex justify-content-between">
+                <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
                     <span class="text-muted">Candidate Name</span>
                     <span class="fw-semibold">{{ resume.candidate_name or "Not Detected" }}</span>
                 </li>
-                <li class="list-group-item px-0 d-flex justify-content-between">
+                <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
                     <span class="text-muted">Email Address</span>
                     <span class="fw-semibold">{{ resume.candidate_email or "Not Detected" }}</span>
                 </li>
-                <li class="list-group-item px-0 d-flex justify-content-between">
+                <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
                     <span class="text-muted">Phone Number</span>
                     <span class="fw-semibold">{{ resume.candidate_phone or "Not Detected" }}</span>
                 </li>
@@ -51,12 +59,12 @@
                 <span>{{ resume.completeness_score }}%</span>
             </div>
             <div class="progress match-progress mb-3">
-                <div class="progress-bar {% if resume.completeness_score >= 75 %}bg-success{% elif resume.completeness_score >= 50 %}bg-primary{% else %}bg-warning{% endif %}"
+                <div class="progress-bar {% if resume.completeness_score >= 75 %}bg-match-strong{% elif resume.completeness_score >= 50 %}bg-match-moderate{% else %}bg-match-low{% endif %}"
                      style="width: {{ resume.completeness_score }}%"></div>
             </div>
 
             {% if resume.missing_sections_list %}
-            <div class="alert alert-warning mb-0 small">
+            <div class="alert alert-warning border-0 rounded-3 mb-0 small">
                 <strong><i class="bi bi-exclamation-triangle me-1"></i>Missing / Undetected Information:</strong>
                 <ul class="mb-0 mt-1 ps-3">
                     {% for item in resume.missing_sections_list %}
@@ -65,7 +73,7 @@
                 </ul>
             </div>
             {% else %}
-            <div class="alert alert-success mb-0 small">
+            <div class="alert alert-success border-0 rounded-3 mb-0 small">
                 <i class="bi bi-check-circle-fill me-1"></i>All key resume sections and contact details were detected!
             </div>
             {% endif %}
@@ -76,22 +84,92 @@
         <div class="surface-card p-4 h-100">
             <h5 class="fw-bold mb-1"><i class="bi bi-bar-chart text-primary me-2"></i>TF-IDF Top Keywords</h5>
             <p class="text-muted small mb-3">Highest weighted terms extracted after tokenization, normalization, and stopword removal.</p>
-            <div style="height: 240px;">
+            <div style="height: 250px;">
                 <canvas id="tfidfKeywordsChart"></canvas>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Extracted Skills -->
-<div class="surface-card p-4 mb-4">
-    <h5 class="fw-bold mb-3"><i class="bi bi-cpu text-primary me-2"></i>Identified Technical & Domain Skills ({{ resume.skills_list|length }})</h5>
-    <div>
-        {% for skill in resume.skills_list %}
-            <span class="skill-badge skill-badge-neutral">{{ skill }}</span>
-        {% else %}
-            <p class="text-muted mb-0">No recognized technical skills were found in the document.</p>
-        {% endfor %}
+<!-- Explainable Resume Score & Improvement Suggestions -->
+{% if score_report %}
+<div class="row g-4 mb-4" id="improvements-section">
+    <div class="col-lg-6">
+        <div class="surface-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-award text-primary me-2"></i>Explainable Resume Score</h5>
+                <span class="badge rounded-pill bg-{{ score_report.grade_color }} fs-6 px-3 py-2">{{ score_report.total_score }} / 100 ({{ score_report.grade_label }})</span>
+            </div>
+            {% for item in score_report.breakdown %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                    <span>{{ item.category }}</span>
+                    <span>{{ item.score }} / {{ item.max_score|int }} ({{ item.percentage }}%)</span>
+                </div>
+                <div class="progress match-progress mb-1">
+                    <div class="progress-bar {% if item.percentage >= 75 %}bg-match-strong{% elif item.percentage >= 50 %}bg-match-moderate{% else %}bg-match-low{% endif %}"
+                         style="width: {{ item.percentage }}%"></div>
+                </div>
+                <div class="small text-muted">{{ item.reason }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if improvements %}
+    <div class="col-lg-6">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-lightbulb text-warning me-2"></i>Resume Improvement Suggestions</h5>
+            <div class="small mb-3 p-3 rounded-4 bg-white border">
+                <div class="mb-2"><strong>Professional Summary:</strong> {{ improvements.summary_advice }}</div>
+                <div class="mb-2"><strong>Skills Section:</strong> {{ improvements.skills_advice }}</div>
+                <div><strong>Work Experience:</strong> {{ improvements.experience_advice }}</div>
+            </div>
+            {% for tip in improvements.tips %}
+            <div class="border-bottom pb-2 mb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold small">{{ tip.category }}</span>
+                    <span class="badge rounded-pill {% if tip.priority == 'High' %}bg-danger-subtle text-danger{% elif tip.priority == 'Medium' %}bg-warning-subtle text-warning-emphasis{% else %}bg-info-subtle text-info-emphasis{% endif %}">
+                        {{ tip.priority }}
+                    </span>
+                </div>
+                <div class="small text-dark">{{ tip.issue }}</div>
+                <div class="small text-muted">{{ tip.suggestion }}</div>
+            </div>
+            {% else %}
+            <div class="alert alert-success border-0 rounded-3 small mb-0">No major gaps detected—your resume is well-structured!</div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Technical Skills & Soft Skills -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-cpu text-primary me-2"></i>Technical Skills ({{ resume.skills_list|length }})</h5>
+            <div>
+                {% for skill in resume.skills_list %}
+                    <span class="skill-badge skill-badge-neutral">{{ skill }}</span>
+                {% else %}
+                    <p class="text-muted mb-0">No recognized technical skills were found in the document.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-people text-danger me-2"></i>Soft Skills ({{ soft_skills|length }})</h5>
+            <div>
+                {% for sskill in soft_skills %}
+                    <span class="skill-badge skill-badge-soft">{{ sskill }}</span>
+                {% else %}
+                    <p class="text-muted small mb-0">No explicit soft-skill keywords detected. Consider highlighting teamwork, communication, or leadership in your bullets.</p>
+                {% endfor %}
+            </div>
+        </div>
     </div>
 </div>
 
@@ -159,12 +237,12 @@
 <div class="surface-card p-4">
     <div class="d-flex justify-content-between align-items-center">
         <h5 class="fw-bold mb-0"><i class="bi bi-code-square text-primary me-2"></i>Extracted Resume Text</h5>
-        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#rawTextCollapse">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" type="button" data-bs-toggle="collapse" data-bs-target="#rawTextCollapse">
             Toggle Full Text
         </button>
     </div>
     <div class="collapse mt-3" id="rawTextCollapse">
-        <pre class="bg-light p-3 rounded-3 border small mb-0" style="max-height: 360px; overflow-y: auto; white-space: pre-wrap;">{{ resume.raw_text }}</pre>
+        <pre class="bg-white p-3 rounded-4 border small mb-0" style="max-height: 360px; overflow-y: auto; white-space: pre-wrap;">{{ resume.raw_text }}</pre>
     </div>
 </div>
 {% endblock %}
@@ -181,8 +259,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 datasets: [{
                     label: "TF-IDF Weight (x100)",
                     data: {{ keyword_scores|tojson }},
-                    backgroundColor: "rgba(29, 78, 216, 0.8)",
-                    borderRadius: 5
+                    backgroundColor: [
+                        "#4f46e5", "#6366f1", "#7c3aed", "#8b5cf6", "#ec4899",
+                        "#06b6d4", "#0ea5e9", "#3b82f6", "#10b981", "#14b8a6"
+                    ],
+                    borderRadius: 6
                 }]
             },
             options: {

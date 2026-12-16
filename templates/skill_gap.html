@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Skill Gap Analysis — TalentMatch AI{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-1">Skill Gap Analysis</h2>
+        <p class="text-muted mb-0">Compare your resume skills against any target job and see prioritized skills to learn.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        {% if resumes|length > 1 %}
+        <select class="form-select form-select-sm rounded-pill px-3" style="width: auto;" onchange="if(this.value) window.location.href=this.value;">
+            {% for r in resumes %}
+            <option value="{{ url_for('skill_gap', resume_id=r.id, job_id=selected_job.id if selected_job else None) }}" {% if r.id == resume.id %}selected{% endif %}>
+                {{ r.original_filename }}
+            </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <a href="{{ url_for('dashboard', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="surface-card p-4 mb-4">
+    <form method="GET" action="{{ url_for('skill_gap', resume_id=resume.id) }}" class="row g-3 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label fw-semibold small mb-1">Select Target Job Opening</label>
+            <select name="job_id" class="form-select rounded-3" onchange="this.form.submit()">
+                {% for job in active_jobs %}
+                <option value="{{ job.id }}" {% if selected_job and job.id == selected_job.id %}selected{% endif %}>
+                    {{ job.title }} — {{ job.company }} ({{ job.domain }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-grid">
+            <button type="submit" class="btn btn-gradient-primary rounded-pill">Analyze Skill Gap</button>
+        </div>
+    </form>
+</div>
+
+{% if gap_report.job %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="surface-card p-4 h-100 text-center d-flex flex-column justify-content-between">
+            <div>
+                <h5 class="fw-bold mb-1">Skill Coverage</h5>
+                <small class="text-muted d-block mb-3">{{ gap_report.job.title }}</small>
+            </div>
+            <div class="circular-ring-wrap my-2">
+                <svg class="circular-ring-svg" viewBox="0 0 132 132">
+                    <defs>
+                        <linearGradient id="gapRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#06b6d4"/>
+                        </linearGradient>
+                    </defs>
+                    <circle class="circular-ring-bg" cx="66" cy="66" r="54"></circle>
+                    <circle class="circular-ring-fill" cx="66" cy="66" r="54" stroke="url(#gapRingGrad)"
+                            data-percent="{{ gap_report.coverage_percentage }}"></circle>
+                </svg>
+                <div class="circular-ring-label">
+                    <span class="fs-4 fw-bold text-primary">{{ gap_report.coverage_percentage }}%</span>
+                    <span class="small text-muted">covered</span>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                {{ gap_report.available_skills|length }} of {{ gap_report.available_skills|length + gap_report.missing_skills|length }} required skills matched
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Visual Comparison</h5>
+            <small class="text-muted d-block mb-3">Available vs. missing required skills</small>
+            <div style="height: 220px;">
+                <canvas id="skillGapChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Skills Breakdown</h5>
+            <div class="mb-3">
+                <div class="small fw-semibold text-success mb-1">
+                    <i class="bi bi-check-circle-fill me-1"></i>Available Skills ({{ gap_report.available_skills|length }})
+                </div>
+                {% for skill in gap_report.available_skills %}
+                    <span class="skill-badge skill-badge-match">{{ skill }}</span>
+                {% else %}
+                    <p class="text-muted small mb-0">No required skills from this job were detected.</p>
+                {% endfor %}
+            </div>
+            <div>
+                <div class="small fw-semibold text-warning-emphasis mb-1">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i>Missing Skills ({{ gap_report.missing_skills|length }})
+                </div>
+                {% for skill in gap_report.missing_skills %}
+                    <span class="skill-badge skill-badge-missing">{{ skill }}</span>
+                {% else %}
+                    <p class="text-success small mb-0">Great! Every required skill is present.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="surface-card p-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 gap-2">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-mortarboard text-primary me-2"></i>Recommended Skills to Learn</h5>
+            <small class="text-muted">Prioritized from missing role requirements and high-demand skills in {{ gap_report.job.domain }}</small>
+        </div>
+        <a href="{{ url_for('job_details', job_id=gap_report.job.id, resume_id=resume.id) }}" class="btn btn-sm btn-gradient-cyan rounded-pill px-3">View Job Details</a>
+    </div>
+    {% if gap_report.recommended_to_learn %}
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Skill</th>
+                    <th>Priority</th>
+                    <th>Market Demand</th>
+                    <th>Why Learn It</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in gap_report.recommended_to_learn %}
+                <tr>
+                    <td class="fw-semibold">{{ item.skill }}</td>
+                    <td><span class="badge rounded-pill bg-{{ item.badge_class }}-subtle text-{{ item.badge_class }}">{{ item.priority }}</span></td>
+                    <td><span class="badge rounded-pill bg-light text-dark border">{{ item.job_demand }} active job(s)</span></td>
+                    <td class="small text-muted">{{ item.reason }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-success mb-0">You already cover all required and top domain skills for this job!</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if gap_report.job %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const ctx = document.getElementById("skillGapChart");
+    if (ctx) {
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: ["Available Skills", "Missing Skills"],
+                datasets: [{
+                    label: "Skill Count",
+                    data: [{{ gap_report.available_skills|length }}, {{ gap_report.missing_skills|length }}],
+                    backgroundColor: ["#10b981", "#f59e0b"],
+                    borderRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

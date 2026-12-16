@@ -7,48 +7,48 @@
         <div class="col-md-7 col-lg-5">
             <div class="surface-card p-4 p-md-5">
                 <div class="text-center mb-4">
-                    <div class="stat-icon bg-primary-subtle text-primary mb-2"><i class="bi bi-person-plus-fill"></i></div>
+                    <div class="stat-icon text-white mb-3" style="background: var(--grad-blue-cyan);"><i class="bi bi-person-plus-fill"></i></div>
                     <h3 class="fw-bold mb-1">Create Candidate Account</h3>
-                    <p class="text-muted small mb-0">Sign up to upload resumes and discover matching jobs</p>
+                    <p class="text-muted small mb-0">Sign up to upload resumes, check your score, and discover matching jobs</p>
                 </div>
 
                 <form method="POST" action="{{ url_for('register') }}" class="needs-validation" novalidate>
                     {{ form.hidden_tag() }}
 
                     <div class="mb-3">
-                        <label class="form-label fw-medium" for="{{ form.full_name.id }}">Full Name</label>
-                        {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Jane Doe", required=true) }}
+                        <label class="form-label fw-semibold small" for="{{ form.full_name.id }}">Full Name</label>
+                        {{ form.full_name(class="form-control form-control-lg rounded-3" + (" is-invalid" if form.full_name.errors else ""), placeholder="Jane Doe", required=true) }}
                         {% for err in form.full_name.errors %}
                             <div class="invalid-feedback d-block">{{ err }}</div>
                         {% endfor %}
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-medium" for="{{ form.email.id }}">Email Address</label>
-                        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="jane@example.com", type="email", required=true) }}
+                        <label class="form-label fw-semibold small" for="{{ form.email.id }}">Email Address</label>
+                        {{ form.email(class="form-control form-control-lg rounded-3" + (" is-invalid" if form.email.errors else ""), placeholder="jane@example.com", type="email", required=true) }}
                         {% for err in form.email.errors %}
                             <div class="invalid-feedback d-block">{{ err }}</div>
                         {% endfor %}
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-medium" for="{{ form.password.id }}">Password</label>
-                        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Minimum 6 characters", minlength=6, required=true) }}
+                        <label class="form-label fw-semibold small" for="{{ form.password.id }}">Password</label>
+                        {{ form.password(class="form-control form-control-lg rounded-3" + (" is-invalid" if form.password.errors else ""), placeholder="Minimum 6 characters", minlength=6, required=true) }}
                         {% for err in form.password.errors %}
                             <div class="invalid-feedback d-block">{{ err }}</div>
                         {% endfor %}
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label fw-medium" for="{{ form.confirm_password.id }}">Confirm Password</label>
-                        {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Re-enter password", required=true) }}
+                        <label class="form-label fw-semibold small" for="{{ form.confirm_password.id }}">Confirm Password</label>
+                        {{ form.confirm_password(class="form-control form-control-lg rounded-3" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Re-enter password", required=true) }}
                         {% for err in form.confirm_password.errors %}
                             <div class="invalid-feedback d-block">{{ err }}</div>
                         {% endfor %}
                     </div>
 
                     <div class="d-grid">
-                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                        {{ form.submit(class="btn btn-gradient-primary btn-lg rounded-pill") }}
                     </div>
                 </form>
 

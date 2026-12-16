@@ -1,10 +1,10 @@
 <div class="mb-3">
     {% if current_user.is_authenticated and resume %}
-    <a href="{{ url_for('recommendations', resume_id=resume.id) }}" class="btn btn-sm btn-outline-secondary">
+    <a href="{{ url_for('recommendations', resume_id=resume.id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
         <i class="bi bi-arrow-left me-1"></i>Back to Recommendations
     </a>
     {% else %}
-    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
         <i class="bi bi-arrow-left me-1"></i>Back to Home
     </a>
     {% endif %}
@@ -14,16 +14,16 @@
     <div class="col-lg-8">
         <div class="surface-card p-4 p-md-5">
             <div class="d-flex flex-wrap gap-2 mb-3">
-                <span class="badge bg-primary-subtle text-primary">{{ job.domain }}</span>
-                <span class="badge bg-light text-dark border">{{ job.employment_type }}</span>
-                {% if not job.is_active %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2">{{ job.domain }}</span>
+                <span class="badge rounded-pill bg-light text-dark border px-3 py-2">{{ job.employment_type }}</span>
+                {% if not job.is_active %}<span class="badge rounded-pill bg-danger">Inactive</span>{% endif %}
             </div>
             <h2 class="fw-bold mb-2">{{ job.title }}</h2>
             <div class="text-muted mb-4">
-                <span class="me-3"><i class="bi bi-building me-1"></i>{{ job.company }}</span>
-                <span class="me-3"><i class="bi bi-geo-alt me-1"></i>{{ job.location }}</span>
-                <span class="me-3"><i class="bi bi-briefcase me-1"></i>{{ job.experience_required }}</span>
-                {% if job.salary_range %}<span><i class="bi bi-cash-stack me-1"></i>{{ job.salary_range }}</span>{% endif %}
+                <span class="me-3"><i class="bi bi-building me-1 text-primary"></i>{{ job.company }}</span>
+                <span class="me-3"><i class="bi bi-geo-alt me-1 text-danger"></i>{{ job.location }}</span>
+                <span class="me-3"><i class="bi bi-briefcase me-1 text-info"></i>{{ job.experience_required }}</span>
+                {% if job.salary_range %}<span><i class="bi bi-cash-stack me-1 text-success"></i>{{ job.salary_range }}</span>{% endif %}
             </div>
 
             <h5 class="fw-bold mb-2">Job Description</h5>
@@ -42,9 +42,9 @@
         <div class="surface-card p-4">
             <h5 class="fw-bold mb-3"><i class="bi bi-stars text-primary me-2"></i>Your Match Breakdown</h5>
             {% if current_user.is_authenticated and recommendation %}
-                <div class="text-center p-3 rounded-3 bg-light border mb-3">
+                <div class="text-center p-3 rounded-4 bg-white border mb-3 shadow-sm">
                     <div class="small text-muted">Overall Match Score</div>
-                    <div class="display-5 fw-bold text-primary">{{ recommendation.similarity_score }}%</div>
+                    <div class="display-5 fw-bold brand-gradient-text">{{ recommendation.similarity_score }}%</div>
                     <div class="small text-muted">Resume: {{ resume.original_filename }}</div>
                 </div>
                 <div class="mb-3">
@@ -53,14 +53,14 @@
                         <strong>{{ recommendation.tfidf_score }}%</strong>
                     </div>
                     <div class="progress match-progress mb-2">
-                        <div class="progress-bar bg-primary" style="width: {{ recommendation.tfidf_score }}%"></div>
+                        <div class="progress-bar bg-match-moderate" style="width: {{ recommendation.tfidf_score }}%"></div>
                     </div>
                     <div class="d-flex justify-content-between small mb-1">
                         <span>Required Skill Overlap</span>
                         <strong>{{ recommendation.skill_match_score }}%</strong>
                     </div>
                     <div class="progress match-progress">
-                        <div class="progress-bar bg-success" style="width: {{ recommendation.skill_match_score }}%"></div>
+                        <div class="progress-bar bg-match-strong" style="width: {{ recommendation.skill_match_score }}%"></div>
                     </div>
                 </div>
                 <div class="mb-3">
@@ -79,16 +79,19 @@
                         <span class="text-success small">No skill gaps detected!</span>
                     {% endfor %}
                 </div>
+                <a href="{{ url_for('skill_gap', resume_id=resume.id, job_id=job.id) }}" class="btn btn-gradient-cyan btn-sm rounded-pill w-100 mb-3">
+                    <i class="bi bi-diagram-3 me-1"></i>Open Full Skill Gap Analysis
+                </a>
                 <div class="small text-muted border-top pt-2">
                     Note: Scores reflect text similarity and keyword overlap, not guaranteed suitability.
                 </div>
             {% elif current_user.is_authenticated %}
                 <p class="text-muted small">Upload a resume to calculate your personalized match score for this role.</p>
-                <a href="{{ url_for('upload_resume') }}" class="btn btn-primary w-100">Upload Resume</a>
+                <a href="{{ url_for('upload_resume') }}" class="btn btn-gradient-primary rounded-pill w-100">Upload Resume</a>
             {% else %}
                 <p class="text-muted small">Sign in and upload your resume to see how well your skills match this opening.</p>
-                <a href="{{ url_for('login') }}" class="btn btn-primary w-100 mb-2">Sign In</a>
-                <a href="{{ url_for('register') }}" class="btn btn-outline-primary w-100">Create Account</a>
+                <a href="{{ url_for('login') }}" class="btn btn-gradient-primary rounded-pill w-100 mb-2">Sign In</a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-primary rounded-pill w-100">Create Account</a>
             {% endif %}
         </div>
     </div>

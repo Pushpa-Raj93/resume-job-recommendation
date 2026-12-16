@@ -3,62 +3,94 @@
 {% block title %}Admin Dashboard — TalentMatch AI{% endblock %}
 
 {% block dashboard_content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+<div class="page-banner d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
     <div>
         <h2 class="fw-bold mb-1">Admin Dashboard</h2>
         <p class="text-muted mb-0">Monitor registered candidates, uploaded resumes, active jobs, and AI matching outcomes.</p>
     </div>
-    <a href="{{ url_for('manage_jobs') }}" class="btn btn-primary btn-sm px-3">
-        <i class="bi bi-plus-circle me-1"></i>Manage & Add Jobs
+    <a href="{{ url_for('manage_jobs') }}" class="btn btn-gradient-primary btn-sm rounded-pill px-3">
+        <i class="bi bi-plus-circle me-1"></i>Manage &amp; Add Jobs
     </a>
 </div>
 
-<!-- Admin KPIs -->
+<!-- Colorful Admin KPIs -->
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="text-muted small">Registered Users</div>
-            <div class="fs-2 fw-bold mt-1">{{ total_users }}</div>
+        <div class="gradient-stat-card grad-card-indigo h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small opacity-75">Registered Users</div>
+                    <div class="fs-2 fw-bold mt-1" data-count-target="{{ total_users }}">{{ total_users }}</div>
+                </div>
+                <span class="stat-icon-glass"><i class="bi bi-people"></i></span>
+            </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="text-muted small">Uploaded Resumes</div>
-            <div class="fs-2 fw-bold text-primary mt-1">{{ total_resumes }}</div>
+        <div class="gradient-stat-card grad-card-cyan h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small opacity-75">Uploaded Resumes</div>
+                    <div class="fs-2 fw-bold mt-1" data-count-target="{{ total_resumes }}">{{ total_resumes }}</div>
+                </div>
+                <span class="stat-icon-glass"><i class="bi bi-file-earmark-text"></i></span>
+            </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="text-muted small">Jobs (Active / Total)</div>
-            <div class="fs-2 fw-bold text-success mt-1">{{ active_jobs }} / {{ total_jobs }}</div>
+        <div class="gradient-stat-card grad-card-emerald h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small opacity-75">Jobs (Active / Total)</div>
+                    <div class="fs-2 fw-bold mt-1">{{ active_jobs }} / {{ total_jobs }}</div>
+                </div>
+                <span class="stat-icon-glass"><i class="bi bi-briefcase"></i></span>
+            </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="stat-card">
-            <div class="text-muted small">Match Records (Avg)</div>
-            <div class="fs-2 fw-bold mt-1">{{ total_recommendations }} <small class="fs-6 text-muted">({{ avg_match }}%)</small></div>
+        <div class="gradient-stat-card grad-card-pink h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small opacity-75">Recommendations (Avg)</div>
+                    <div class="fs-2 fw-bold mt-1">{{ total_recommendations }} <small class="fs-6 opacity-75">({{ avg_match }}%)</small></div>
+                </div>
+                <span class="stat-icon-glass"><i class="bi bi-stars"></i></span>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Jobs by Domain Chart -->
-<div class="surface-card p-4 mb-4">
-    <h5 class="fw-bold mb-3">Job Distribution by Domain</h5>
-    <div style="height: 240px;">
-        <canvas id="domainChart"></canvas>
+<!-- Analytics Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Job Distribution by Domain</h5>
+            <div style="height: 250px;">
+                <canvas id="domainChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="surface-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-danger me-2"></i>Platform Snapshot</h5>
+            <div style="height: 250px;">
+                <canvas id="platformOverviewChart"></canvas>
+            </div>
+        </div>
     </div>
 </div>
 
 <!-- Tabs for Users, Resumes, and Match Results -->
-<ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+<ul class="nav nav-pills gap-2 mb-3" id="adminTabs" role="tablist">
     <li class="nav-item" role="presentation">
-        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-users" type="button">Users ({{ users|length }})</button>
+        <button class="nav-link active rounded-pill px-3" data-bs-toggle="tab" data-bs-target="#tab-users" type="button">Users ({{ users|length }})</button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-resumes" type="button">Resumes ({{ resumes|length }})</button>
+        <button class="nav-link rounded-pill px-3" data-bs-toggle="tab" data-bs-target="#tab-resumes" type="button">Resumes ({{ resumes|length }})</button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-matches" type="button">Matching Results ({{ top_matches|length }})</button>
+        <button class="nav-link rounded-pill px-3" data-bs-toggle="tab" data-bs-target="#tab-matches" type="button">Matching Results ({{ top_matches|length }})</button>
     </li>
 </ul>
 
@@ -84,13 +116,13 @@
                         <tr>
                             <td class="fw-semibold">{{ u.full_name }}</td>
                             <td>{{ u.email }}</td>
-                            <td><span class="badge {% if u.is_admin %}bg-primary{% else %}bg-light text-dark border{% endif %}">{{ u.role }}</span></td>
+                            <td><span class="badge rounded-pill {% if u.is_admin %}bg-primary{% else %}bg-light text-dark border{% endif %}">{{ u.role }}</span></td>
                             <td>{{ u.resumes|length }}</td>
                             <td>
                                 {% if u.is_active %}
-                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                    <span class="badge rounded-pill bg-success-subtle text-success">Active</span>
                                 {% else %}
-                                    <span class="badge bg-danger-subtle text-danger">Inactive</span>
+                                    <span class="badge rounded-pill bg-danger-subtle text-danger">Inactive</span>
                                 {% endif %}
                             </td>
                             <td class="small text-muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
@@ -98,7 +130,7 @@
                                 {% if u.id != current_user.id %}
                                 <form method="POST" action="{{ url_for('toggle_user_status', user_id=u.id) }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                                         {{ "Deactivate" if u.is_active else "Activate" }}
                                     </button>
                                 </form>
@@ -135,13 +167,13 @@
                             <td class="fw-semibold">{{ r.original_filename }}</td>
                             <td>{{ r.user.email }}</td>
                             <td>{{ r.candidate_name or "N/A" }}</td>
-                            <td>{{ r.skills_list|length }}</td>
+                            <td><span class="badge rounded-pill bg-primary-subtle text-primary">{{ r.skills_list|length }}</span></td>
                             <td>{{ r.completeness_score }}%</td>
                             <td class="d-flex gap-1">
-                                <a href="{{ url_for('resume_analysis', resume_id=r.id) }}" class="btn btn-sm btn-outline-primary">Analysis</a>
+                                <a href="{{ url_for('resume_analysis', resume_id=r.id) }}" class="btn btn-sm btn-outline-primary rounded-pill">Analysis</a>
                                 <form method="POST" action="{{ url_for('delete_resume', resume_id=r.id) }}" onsubmit="return confirm('Delete this resume?');">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Delete</button>
                                 </form>
                             </td>
                         </tr>
@@ -177,7 +209,7 @@
                             <td class="small text-muted">{{ m.resume.original_filename }}</td>
                             <td class="fw-semibold">{{ m.job.title }}</td>
                             <td>{{ m.job.company }}</td>
-                            <td><span class="badge bg-primary">{{ m.similarity_score }}%</span></td>
+                            <td><span class="badge rounded-pill {% if m.similarity_score >= 60 %}bg-success{% elif m.similarity_score >= 35 %}bg-primary{% else %}bg-warning text-dark{% endif %}">{{ m.similarity_score }}%</span></td>
                             <td>{{ m.tfidf_score }}%</td>
                             <td>{{ m.skill_match_score }}%</td>
                         </tr>
@@ -204,8 +236,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 datasets: [{
                     label: "Jobs",
                     data: {{ domain_values|tojson }},
-                    backgroundColor: "rgba(29, 78, 216, 0.85)",
-                    borderRadius: 6
+                    backgroundColor: [
+                        "#4f46e5", "#7c3aed", "#ec4899", "#06b6d4", "#10b981",
+                        "#3b82f6", "#f59e0b", "#8b5cf6", "#14b8a6", "#6366f1", "#f43f5e"
+                    ],
+                    borderRadius: 8
                 }]
             },
             options: {
@@ -213,6 +248,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+
+    const overviewCtx = document.getElementById("platformOverviewChart");
+    if (overviewCtx) {
+        new Chart(overviewCtx, {
+            type: "doughnut",
+            data: {
+                labels: ["Users", "Resumes", "Active Jobs"],
+                datasets: [{
+                    data: [{{ total_users }}, {{ total_resumes }}, {{ active_jobs }}],
+                    backgroundColor: ["#6366f1", "#06b6d4", "#10b981"],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "68%",
+                plugins: { legend: { position: "bottom" } }
             }
         });
     }
